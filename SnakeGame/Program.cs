@@ -41,9 +41,9 @@ class SnakeGame
 
 abstract class Screen
 {
-    protected bool refresh = false;
+    protected bool NeedsRefresh { get; set; }
 
-    (int height, int width) prevWindow;
+    (int height, int width) _previousWindow;
 
     public async Task<Screen?> Run()
     {
@@ -60,7 +60,7 @@ abstract class Screen
 
             if (next != this)
             {
-                prevWindow = (0, 0);
+                _previousWindow = (0, 0);
                 return next;
             }
 
@@ -69,21 +69,21 @@ abstract class Screen
             {
                 Console.Clear();
                 Draw();
-                prevWindow = (Console.WindowHeight, Console.WindowWidth);
-                refresh = false;
+                _previousWindow = (Console.WindowHeight, Console.WindowWidth);
+                NeedsRefresh = false;
             }
 
-            if (refresh)
+            if (NeedsRefresh)
             {
                 Refresh();
-                refresh = false;
+                NeedsRefresh = false;
             }
         }
 
         return null;
     }
 
-    private bool Resized() => (Console.WindowHeight, Console.WindowWidth) != prevWindow;
+    private bool Resized() => (Console.WindowHeight, Console.WindowWidth) != _previousWindow;
 
     protected abstract void Draw();
 
@@ -101,14 +101,14 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
 {
     record Option(string Text, Func<bool> IsVisible, Func<Screen?> Next);
 
-    readonly List<Option> options =
+    readonly List<Option> _options =
     [
         new("New Game", () => true, () => new GameScreen(settings)),
         new("Resume Game", () => game is not null, () => game),
         new("Settings", () => true, () => new SettingsScreen(settings, game)),
     ];
 
-    List<Option> VisibleOptions => [.. options.Where(option => option.IsVisible())];
+    List<Option> VisibleOptions => [.. _options.Where(option => option.IsVisible())];
 
     int _selected = 0;
 
@@ -145,11 +145,11 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
         {
             case ConsoleKey.UpArrow:
                 _selected = (_selected + VisibleOptions.Count - 1) % VisibleOptions.Count;
-                refresh = true;
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.DownArrow:
                 _selected = (_selected + VisibleOptions.Count + 1) % VisibleOptions.Count;
-                refresh = true;
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.Enter:
                 return VisibleOptions[_selected].Next();
@@ -162,7 +162,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 {
     record Option(string Text, Func<string> Value, Action Increment, Action Decrement);
 
-    readonly List<Option> options =
+    readonly List<Option> _options =
     [
         new(
             "Game Size",
@@ -190,7 +190,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 
     protected override void Draw()
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - options.Count);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - _options.Count);
         Console.WriteLine(SnakeGame.Center("SETTINGS"));
 
         Refresh();
@@ -198,21 +198,21 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 
     protected override void Refresh()
     {
-        _selected = Math.Clamp(_selected, 0, options.Count - 1);
+        _selected = Math.Clamp(_selected, 0, _options.Count - 1);
 
-        int row = Console.WindowHeight / 2 - options.Count - 3;
+        int row = Console.WindowHeight / 2 - _options.Count - 3;
 
-        for (int i = 0; i < options.Count; i++)
+        for (int i = 0; i < _options.Count; i++)
         {
             bool isSelected = i == _selected;
 
             Console.SetCursorPosition(0, row += 3);
             Console.WriteLine( // TODO: move selected pre- and suffix into own method
                 SnakeGame.Center(
-                    $"{(isSelected ? "> " : "")}{options[i].Text}{(isSelected ? " <" : "")}"
+                    $"{(isSelected ? "> " : "")}{_options[i].Text}{(isSelected ? " <" : "")}"
                 )
             );
-            Console.WriteLine(SnakeGame.Center(options[i].Value()));
+            Console.WriteLine(SnakeGame.Center(_options[i].Value()));
         }
     }
 
@@ -221,20 +221,20 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
         switch (key)
         {
             case ConsoleKey.UpArrow:
-                _selected = (_selected + options.Count - 1) % options.Count;
-                refresh = true;
+                _selected = (_selected + _options.Count - 1) % _options.Count;
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.DownArrow:
-                _selected = (_selected + options.Count + 1) % options.Count;
-                refresh = true;
+                _selected = (_selected + _options.Count + 1) % _options.Count;
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.RightArrow:
-                options[_selected].Increment();
-                refresh = true;
+                _options[_selected].Increment();
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.LeftArrow:
-                options[_selected].Decrement();
-                refresh = true;
+                _options[_selected].Decrement();
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.Escape:
                 return new Menu(settings, game);
@@ -248,7 +248,7 @@ class GameOverScreen(GameSettings settings, int score) : Screen
 {
     record Option(string Text, Func<Screen?> Next);
 
-    readonly List<Option> options =
+    readonly List<Option> _options =
     [
         new("Play Again", () => new GameScreen(settings)),
         new("Main Menu", () => new Menu(settings, null)),
@@ -260,7 +260,7 @@ class GameOverScreen(GameSettings settings, int score) : Screen
 
     protected override void Draw()
     {
-        int row = Console.WindowHeight / 2 - 2 - options.Count / 2;
+        int row = Console.WindowHeight / 2 - 2 - _options.Count / 2;
 
         Console.SetCursorPosition(0, row);
         Console.Write(SnakeGame.Center("GAME OVER!"));
@@ -272,15 +272,15 @@ class GameOverScreen(GameSettings settings, int score) : Screen
 
     protected override void Refresh()
     {
-        _selected = Math.Clamp(_selected, 0, options.Count - 1);
+        _selected = Math.Clamp(_selected, 0, _options.Count - 1);
 
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - options.Count / 2 + 2);
-        for (int i = 0; i < options.Count; i++)
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - _options.Count / 2 + 2);
+        for (int i = 0; i < _options.Count; i++)
         {
             bool isSelected = i == _selected;
             Console.WriteLine(
                 SnakeGame.Center( // TODO: move selected pre- and suffix into own method
-                    $"{(isSelected ? "> " : "")}{options[i].Text}{(isSelected ? " <" : "")}"
+                    $"{(isSelected ? "> " : "")}{_options[i].Text}{(isSelected ? " <" : "")}"
                 )
             );
         }
@@ -291,15 +291,15 @@ class GameOverScreen(GameSettings settings, int score) : Screen
         switch (key)
         {
             case ConsoleKey.UpArrow:
-                _selected = (_selected + options.Count - 1) % options.Count;
-                refresh = true;
+                _selected = (_selected + _options.Count - 1) % _options.Count;
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.DownArrow:
-                _selected = (_selected + options.Count + 1) % options.Count;
-                refresh = true;
+                _selected = (_selected + _options.Count + 1) % _options.Count;
+                NeedsRefresh = true;
                 break;
             case ConsoleKey.Enter:
-                return options[_selected].Next();
+                return _options[_selected].Next();
         }
         return this;
     }
@@ -322,38 +322,38 @@ class GameScreen(GameSettings settings) : Screen
     static readonly Color SnakeHeadColor = Color.FromArgb(50, 120, 180);
     static readonly Color AppleColor = Color.FromArgb(150, 50, 50);
 
-    static readonly int[] hx = [0, -1, 0, 1];
-    static readonly int[] hy = [-1, 0, 1, 0];
+    static readonly int[] DeltaX = [0, -1, 0, 1];
+    static readonly int[] DeltaY = [-1, 0, 1, 0];
 
-    readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into paused games
-    readonly Queue<Position> Snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]);
-    Position? Apple;
-    Heading heading;
-    Heading newHeading; // TODO: pretty way to do this?
-    bool paused = false;
-    int score = 0;
-    int tick = 0;
+    readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into _isPaused games
+    readonly Queue<Position> _snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]);
+    Position? _apple;
+    Heading _heading;
+    Heading _nextHeading; // TODO: pretty way to do this?
+    bool _isPaused = false;
+    int _score = 0;
+    int _tick = 0;
 
     protected override Screen? Update()
     {
-        if (!paused)
+        if (!_isPaused)
         {
-            if (tick >= _snapshot.TickSpeed / 10)
+            if (_tick >= _snapshot.TickSpeed / 10)
             {
-                heading = newHeading;
+                _heading = _nextHeading;
 
                 if (!TryMoveSnake())
-                    return new GameOverScreen(settings, score);
+                    return new GameOverScreen(settings, _score);
 
                 EnsureApple();
 
                 DrawStatus();
 
-                tick = 0;
+                _tick = 0;
             }
             else
             {
-                tick++;
+                _tick++;
             }
         }
 
@@ -362,30 +362,30 @@ class GameScreen(GameSettings settings) : Screen
 
     bool TryMoveSnake()
     {
-        Position prevHead = Snake.Last();
+        Position prevHead = _snake.Last();
         DrawPixel(prevHead, SnakeBodyColor);
 
         Position newHead = prevHead;
-        newHead.X += hx[(int)heading];
-        newHead.Y += hy[(int)heading];
+        newHead.X += DeltaX[(int)_heading];
+        newHead.Y += DeltaY[(int)_heading];
 
         // TODO: make collision with the board boundries a optional lose condition
         newHead.X = Wrap(newHead.X);
         newHead.Y = Wrap(newHead.Y);
 
-        if (Apple == newHead)
-            score++;
+        if (_apple == newHead)
+            _score++;
 
-        while (Snake.Count >= (score + _snapshot.InitialSnakeLength))
+        while (_snake.Count >= (_score + _snapshot.InitialSnakeLength))
         {
-            Position prevTail = Snake.Dequeue();
+            Position prevTail = _snake.Dequeue();
             DrawPixel(prevTail, EmptyColor);
         }
 
-        if (Snake.Contains(newHead))
+        if (_snake.Contains(newHead))
             return false;
 
-        Snake.Enqueue(newHead);
+        _snake.Enqueue(newHead);
         DrawPixel(newHead, SnakeHeadColor);
 
         return true;
@@ -393,7 +393,7 @@ class GameScreen(GameSettings settings) : Screen
 
     void EnsureApple()
     {
-        if (Apple is { } current && !Snake.Contains(current))
+        if (_apple is { } current && !_snake.Contains(current))
             return;
 
         Position apple;
@@ -403,9 +403,9 @@ class GameScreen(GameSettings settings) : Screen
                 Random.Shared.Next(_snapshot.BoardSize),
                 Random.Shared.Next(_snapshot.BoardSize)
             );
-        } while (Snake.Contains(apple));
+        } while (_snake.Contains(apple));
 
-        Apple = apple;
+        _apple = apple;
         DrawPixel(apple, AppleColor);
     }
 
@@ -419,26 +419,26 @@ class GameScreen(GameSettings settings) : Screen
         switch (key)
         {
             case ConsoleKey.UpArrow:
-                if (heading != Heading.Down)
-                    newHeading = Heading.Up;
+                if (_heading != Heading.Down)
+                    _nextHeading = Heading.Up;
                 break;
             case ConsoleKey.LeftArrow:
-                if (heading != Heading.Right)
-                    newHeading = Heading.Left;
+                if (_heading != Heading.Right)
+                    _nextHeading = Heading.Left;
                 break;
             case ConsoleKey.DownArrow:
-                if (heading != Heading.Up)
-                    newHeading = Heading.Down;
+                if (_heading != Heading.Up)
+                    _nextHeading = Heading.Down;
                 break;
             case ConsoleKey.RightArrow:
-                if (heading != Heading.Left)
-                    newHeading = Heading.Right;
+                if (_heading != Heading.Left)
+                    _nextHeading = Heading.Right;
                 break;
             case ConsoleKey.Spacebar:
                 // TODO: fix should only lose one score when toggeling paused off at most one per tick
-                if (score > 0)
-                    score--;
-                paused = !paused;
+                if (_score > 0)
+                    _score--;
+                _isPaused = !_isPaused;
                 break;
             case ConsoleKey.Escape:
                 return new Menu(settings, this);
@@ -456,13 +456,13 @@ class GameScreen(GameSettings settings) : Screen
             }
         }
 
-        foreach (Position pos in Snake)
+        foreach (Position pos in _snake)
         {
-            DrawPixel(pos, pos == Snake.Last() ? SnakeHeadColor : SnakeBodyColor);
+            DrawPixel(pos, pos == _snake.Last() ? SnakeHeadColor : SnakeBodyColor);
         }
 
-        if (Apple is not null)
-            DrawPixel(Apple.Value, AppleColor);
+        if (_apple is not null)
+            DrawPixel(_apple.Value, AppleColor);
 
         DrawStatus();
     }
@@ -472,7 +472,7 @@ class GameScreen(GameSettings settings) : Screen
         // TODO: redo this
         Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2);
         string text =
-            $"Score: {score} - Length: {score + _snapshot.InitialSnakeLength}{(paused ? " - Paused" : "")}";
+            $"Score: {_score} - Length: {_score + _snapshot.InitialSnakeLength}{(_isPaused ? " - Paused" : "")}";
         Console.Write(SnakeGame.Center(text));
     }
 
