@@ -32,6 +32,7 @@ class SnakeGame
         }
     }
 
+    // TODO: extract
     public static string Center(string text)
     {
         return text.PadLeft(Console.WindowWidth / 2 + text.Length / 2)
@@ -97,6 +98,7 @@ abstract class Screen
     }
 }
 
+// TODO: extract nearly identical menu logic into its own abstract MenuScreen class
 class Menu(GameSettings settings, GameScreen? game) : Screen
 {
     record Option(string Text, Func<bool> IsVisible, Func<Screen?> Next);
@@ -108,6 +110,7 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
         new("Settings", () => true, () => new SettingsScreen(settings, game)),
     ];
 
+    // TODO: dont build a new list everytime this gets called
     List<Option> VisibleOptions => [.. _options.Where(option => option.IsVisible())];
 
     int _selected = 0;
@@ -116,7 +119,7 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
 
     protected override void Draw()
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - VisibleOptions.Count / 2 - 2);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - VisibleOptions.Count / 2 - 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
         Console.WriteLine(SnakeGame.Center("SNAKE GAME"));
 
         Refresh();
@@ -126,7 +129,7 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
     {
         _selected = Math.Clamp(_selected, 0, VisibleOptions.Count - 1);
 
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - VisibleOptions.Count / 2);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - VisibleOptions.Count / 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
         for (int i = 0; i < VisibleOptions.Count; i++)
         {
             bool isSelected = i == _selected;
@@ -158,6 +161,7 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
     }
 }
 
+// TODO: extract nearly identical menu logic into its own abstract MenuScreen class
 class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 {
     record Option(string Text, Func<string> Value, Action Increment, Action Decrement);
@@ -190,7 +194,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 
     protected override void Draw()
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - _options.Count);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - _options.Count); // TODO: Extract into helper function that vertically centers the cursor with a given offset
         Console.WriteLine(SnakeGame.Center("SETTINGS"));
 
         Refresh();
@@ -206,7 +210,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
         {
             bool isSelected = i == _selected;
 
-            Console.SetCursorPosition(0, row += 3);
+            Console.SetCursorPosition(0, row += 3); // TODO: Extract into helper function that vertically centers the cursor with a given offset
             Console.WriteLine( // TODO: move selected pre- and suffix into own method
                 SnakeGame.Center(
                     $"{(isSelected ? "> " : "")}{_options[i].Text}{(isSelected ? " <" : "")}"
@@ -244,6 +248,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
     }
 }
 
+// TODO: extract nearly identical menu logic into its own abstract MenuScreen class
 class GameOverScreen(GameSettings settings, int score) : Screen
 {
     record Option(string Text, Func<Screen?> Next);
@@ -260,7 +265,7 @@ class GameOverScreen(GameSettings settings, int score) : Screen
 
     protected override void Draw()
     {
-        int row = Console.WindowHeight / 2 - 2 - _options.Count / 2;
+        int row = Console.WindowHeight / 2 - 2 - _options.Count / 2; // TODO: Extract into helper function that vertically centers the cursor with a given offset
 
         Console.SetCursorPosition(0, row);
         Console.Write(SnakeGame.Center("GAME OVER!"));
@@ -274,7 +279,7 @@ class GameOverScreen(GameSettings settings, int score) : Screen
     {
         _selected = Math.Clamp(_selected, 0, _options.Count - 1);
 
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - _options.Count / 2 + 2);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - _options.Count / 2 + 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
         for (int i = 0; i < _options.Count; i++)
         {
             bool isSelected = i == _selected;
@@ -317,6 +322,7 @@ class GameScreen(GameSettings settings) : Screen
 
     record struct Position(int X, int Y);
 
+    // TODO: move game rendering logic into its own class
     static readonly Color EmptyColor = Color.FromArgb(60, 180, 60);
     static readonly Color SnakeBodyColor = Color.FromArgb(50, 140, 210);
     static readonly Color SnakeHeadColor = Color.FromArgb(50, 120, 180);
@@ -326,8 +332,8 @@ class GameScreen(GameSettings settings) : Screen
     static readonly int[] DeltaY = [-1, 0, 1, 0];
 
     readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into _isPaused games
-    readonly Queue<Position> _snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]);
-    Position? _apple;
+    readonly Queue<Position> _snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]); // TODO: extract into its own snake class
+    Position? _apple; // TODO: extract into its own apple class; allow multiple apples; make amount configurable
     Heading _heading;
     Heading _nextHeading; // TODO: pretty way to do this?
     bool _isPaused = false;
@@ -336,6 +342,7 @@ class GameScreen(GameSettings settings) : Screen
 
     protected override Screen? Update()
     {
+        // TODO: use StopWatch instead of counting ticks
         if (!_isPaused)
         {
             if (_tick >= _snapshot.TickSpeed / 10)
@@ -360,7 +367,7 @@ class GameScreen(GameSettings settings) : Screen
         return this;
     }
 
-    bool TryMoveSnake()
+    bool TryMoveSnake() // TODO: extract snake movement logic and collision checks into its ownj snake class
     {
         Position prevHead = _snake.Last();
         DrawPixel(prevHead, SnakeBodyColor);
@@ -391,7 +398,7 @@ class GameScreen(GameSettings settings) : Screen
         return true;
     }
 
-    void EnsureApple()
+    void EnsureApple() // extract apple logic into its own apple class
     {
         if (_apple is { } current && !_snake.Contains(current))
             return;
@@ -409,7 +416,7 @@ class GameScreen(GameSettings settings) : Screen
         DrawPixel(apple, AppleColor);
     }
 
-    int Wrap(int pos) =>
+    int Wrap(int pos) => // TODO: make game boundries collision a possible lose condition; probably move this into the snake class
         pos >= _snapshot.BoardSize ? 0
         : 0 > pos ? _snapshot.BoardSize - 1
         : pos;
@@ -448,7 +455,7 @@ class GameScreen(GameSettings settings) : Screen
 
     protected override void Draw()
     {
-        for (int i = 0; i < _snapshot.BoardSize; i++)
+        for (int i = 0; i < _snapshot.BoardSize; i++) // TODO: move into its own DrawBoard method
         {
             for (int j = 0; j < _snapshot.BoardSize; j++)
             {
@@ -456,12 +463,12 @@ class GameScreen(GameSettings settings) : Screen
             }
         }
 
-        foreach (Position pos in _snake)
+        foreach (Position pos in _snake) // TODO: move into snake class
         {
             DrawPixel(pos, pos == _snake.Last() ? SnakeHeadColor : SnakeBodyColor);
         }
 
-        if (_apple is not null)
+        if (_apple is not null) // move into apple class; run for each apple
             DrawPixel(_apple.Value, AppleColor);
 
         DrawStatus();
@@ -470,12 +477,12 @@ class GameScreen(GameSettings settings) : Screen
     void DrawStatus()
     {
         // TODO: redo this
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2);
-        string text =
-            $"Score: {_score} - Length: {_score + _snapshot.InitialSnakeLength}{(_isPaused ? " - Paused" : "")}";
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
+        string text = $"Score: {_score}{(_isPaused ? " - Paused" : "")}";
         Console.Write(SnakeGame.Center(text));
     }
 
+    // TODO: move game rendering logic into its own class
     void DrawPixel(Position position, Color color)
     {
         Console.SetCursorPosition(
