@@ -325,7 +325,7 @@ class GameScreen(GameSettings settings) : Screen
     static readonly int[] hx = [0, -1, 0, 1];
     static readonly int[] hy = [-1, 0, 1, 0];
 
-    readonly GameSettings Settings = settings with { }; // use a copy of settings so setting changes dont spill into paused games
+    readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into paused games
     readonly Queue<Position> Snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]);
     Position? Apple;
     Heading heading;
@@ -338,7 +338,7 @@ class GameScreen(GameSettings settings) : Screen
     {
         if (!paused)
         {
-            if (tick >= Settings.TickSpeed / 10)
+            if (tick >= _snapshot.TickSpeed / 10)
             {
                 heading = newHeading;
 
@@ -376,7 +376,7 @@ class GameScreen(GameSettings settings) : Screen
         if (Apple == newHead)
             score++;
 
-        while (Snake.Count >= (score + Settings.InitialSnakeLength))
+        while (Snake.Count >= (score + _snapshot.InitialSnakeLength))
         {
             Position prevTail = Snake.Dequeue();
             DrawPixel(prevTail, EmptyColor);
@@ -400,8 +400,8 @@ class GameScreen(GameSettings settings) : Screen
         do
         {
             apple = new(
-                Random.Shared.Next(Settings.BoardSize),
-                Random.Shared.Next(Settings.BoardSize)
+                Random.Shared.Next(_snapshot.BoardSize),
+                Random.Shared.Next(_snapshot.BoardSize)
             );
         } while (Snake.Contains(apple));
 
@@ -410,8 +410,8 @@ class GameScreen(GameSettings settings) : Screen
     }
 
     int Wrap(int pos) =>
-        pos >= Settings.BoardSize ? 0
-        : 0 > pos ? Settings.BoardSize - 1
+        pos >= _snapshot.BoardSize ? 0
+        : 0 > pos ? _snapshot.BoardSize - 1
         : pos;
 
     protected override Screen? Handle(ConsoleKey key)
@@ -448,9 +448,9 @@ class GameScreen(GameSettings settings) : Screen
 
     protected override void Draw()
     {
-        for (int i = 0; i < Settings.BoardSize; i++)
+        for (int i = 0; i < _snapshot.BoardSize; i++)
         {
-            for (int j = 0; j < Settings.BoardSize; j++)
+            for (int j = 0; j < _snapshot.BoardSize; j++)
             {
                 DrawPixel(new(j, i), EmptyColor);
             }
@@ -470,17 +470,17 @@ class GameScreen(GameSettings settings) : Screen
     void DrawStatus()
     {
         // TODO: redo this
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 + Settings.BoardSize / 2);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2);
         string text =
-            $"Score: {score} - Length: {score + Settings.InitialSnakeLength}{(paused ? " - Paused" : "")}";
+            $"Score: {score} - Length: {score + _snapshot.InitialSnakeLength}{(paused ? " - Paused" : "")}";
         Console.Write(SnakeGame.Center(text));
     }
 
     void DrawPixel(Position position, Color color)
     {
         Console.SetCursorPosition(
-            Console.WindowWidth / 2 - Settings.BoardSize + position.X * 2,
-            Console.WindowHeight / 2 - Settings.BoardSize / 2 + position.Y
+            Console.WindowWidth / 2 - _snapshot.BoardSize + position.X * 2,
+            Console.WindowHeight / 2 - _snapshot.BoardSize / 2 + position.Y
         );
         Console.Write($"\x1b[48;2;{color.R};{color.G};{color.B}m  \x1b[0m");
     }
