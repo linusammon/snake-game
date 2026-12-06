@@ -168,7 +168,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
             "Game Size",
             () => settings.BoardSize.ToString(),
             () => settings.BoardSize++,
-            () => settings.BoardSize = Math.Max(--settings.BoardSize, 0)
+            () => settings.BoardSize = Math.Max(--settings.BoardSize, 5)
         ),
         new(
             "Game Tick Speed (ms)",
@@ -180,7 +180,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
             "Initial Snake Length",
             () => settings.InitialSnakeLength.ToString(),
             () => settings.InitialSnakeLength++,
-            () => settings.InitialSnakeLength = Math.Max(--settings.InitialSnakeLength, 0)
+            () => settings.InitialSnakeLength = Math.Max(--settings.InitialSnakeLength, 1)
         ),
     ];
 
