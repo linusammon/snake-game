@@ -18,18 +18,16 @@ public record GameSettings
 
 class SnakeGame
 {
-    public static readonly GameSettings _settings = new(20, 200, 3);
-
     static async Task Main(string[] args)
     {
         Console.CursorVisible = false;
 
-        Screen? _current = new Menu(null);
+        Screen? current = new Menu(new(20, 200, 3), null);
 
         while (true)
         {
-            _current = await _current.Run();
-            if (_current is null)
+            current = await current.Run();
+            if (current is null)
                 return;
         }
     }
@@ -99,15 +97,15 @@ abstract class Screen
     }
 }
 
-class Menu(GameScreen? _game) : Screen
+class Menu(GameSettings settings, GameScreen? game) : Screen
 {
     record Option(string Text, Func<bool> IsVisible, Func<Screen?> Next);
 
     readonly List<Option> options =
     [
-        new("New Game", () => true, () => new GameScreen(SnakeGame._settings)),
-        new("Resume Game", () => _game is not null, () => _game),
-        new("Settings", () => true, () => new SettingsScreen()),
+        new("New Game", () => true, () => new GameScreen(settings)),
+        new("Resume Game", () => game is not null, () => game),
+        new("Settings", () => true, () => new SettingsScreen(settings, game)),
     ];
 
     List<Option> VisibleOptions => [.. options.Where(option => option.IsVisible())];
@@ -160,37 +158,31 @@ class Menu(GameScreen? _game) : Screen
     }
 }
 
-class SettingsScreen() : Screen
+class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 {
     record Option(string Text, Func<string> Value, Action Increment, Action Decrement);
 
-    static readonly List<Option> options =
+    readonly List<Option> options =
     [
         new(
             "Game Size",
-            () => SnakeGame._settings.BoardSize.ToString(),
-            () => SnakeGame._settings.BoardSize++,
-            () => SnakeGame._settings.BoardSize = Math.Max(--SnakeGame._settings.BoardSize, 0)
+            () => settings.BoardSize.ToString(),
+            () => settings.BoardSize++,
+            () => settings.BoardSize = Math.Max(--settings.BoardSize, 0)
         ),
         new(
             "Game Tick Speed (ms)",
-            () => SnakeGame._settings.TickSpeed.ToString(),
-            () => SnakeGame._settings.TickSpeed += 10,
-            () => SnakeGame._settings.TickSpeed = Math.Max(SnakeGame._settings.TickSpeed -= 10, 10)
+            () => settings.TickSpeed.ToString(),
+            () => settings.TickSpeed += 10,
+            () => settings.TickSpeed = Math.Max(settings.TickSpeed -= 10, 10)
         ),
         new(
             "Initial Snake Length",
-            () => SnakeGame._settings.InitialSnakeLength.ToString(),
-            () => SnakeGame._settings.InitialSnakeLength++,
-            () =>
-                SnakeGame._settings.InitialSnakeLength = Math.Max(
-                    --SnakeGame._settings.InitialSnakeLength,
-                    0
-                )
+            () => settings.InitialSnakeLength.ToString(),
+            () => settings.InitialSnakeLength++,
+            () => settings.InitialSnakeLength = Math.Max(--settings.InitialSnakeLength, 0)
         ),
     ];
-
-    static readonly int optionsCount = options.Count;
 
     int _selected = 0;
 
@@ -198,7 +190,7 @@ class SettingsScreen() : Screen
 
     protected override void Draw()
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - optionsCount);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - options.Count);
         Console.WriteLine(SnakeGame.Center("SETTINGS"));
 
         Refresh();
@@ -206,11 +198,11 @@ class SettingsScreen() : Screen
 
     protected override void Refresh()
     {
-        _selected = Math.Clamp(_selected, 0, optionsCount - 1);
+        _selected = Math.Clamp(_selected, 0, options.Count - 1);
 
-        int row = Console.WindowHeight / 2 - 3 - optionsCount;
+        int row = Console.WindowHeight / 2 - options.Count - 3;
 
-        for (int i = 0; i < optionsCount; i++)
+        for (int i = 0; i < options.Count; i++)
         {
             bool isSelected = i == _selected;
 
@@ -245,24 +237,22 @@ class SettingsScreen() : Screen
                 refresh = true;
                 break;
             case ConsoleKey.Escape:
-                return new Menu(null); // TODO: figure out how to best pass shit around
+                return new Menu(settings, game);
         }
 
         return this;
     }
 }
 
-class GameOverScreen(int score) : Screen
+class GameOverScreen(GameSettings settings, int score) : Screen
 {
     record Option(string Text, Func<Screen?> Next);
 
-    static readonly List<Option> options =
+    readonly List<Option> options =
     [
-        new("Play Again", () => new GameScreen(SnakeGame._settings)),
-        new("Main Menu", () => new Menu(null)),
+        new("Play Again", () => new GameScreen(settings)),
+        new("Main Menu", () => new Menu(settings, null)),
     ];
-
-    static readonly int optionsCount = options.Count;
 
     int _selected = 0;
 
@@ -270,7 +260,7 @@ class GameOverScreen(int score) : Screen
 
     protected override void Draw()
     {
-        int row = Console.WindowHeight / 2 - 2 - optionsCount / 2;
+        int row = Console.WindowHeight / 2 - 2 - options.Count / 2;
 
         Console.SetCursorPosition(0, row);
         Console.Write(SnakeGame.Center("GAME OVER!"));
@@ -282,9 +272,9 @@ class GameOverScreen(int score) : Screen
 
     protected override void Refresh()
     {
-        _selected = Math.Clamp(_selected, 0, optionsCount - 1);
+        _selected = Math.Clamp(_selected, 0, options.Count - 1);
 
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - optionsCount / 2 + 2);
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 - options.Count / 2 + 2);
         for (int i = 0; i < options.Count; i++)
         {
             bool isSelected = i == _selected;
@@ -335,7 +325,7 @@ class GameScreen(GameSettings settings) : Screen
     static readonly int[] hx = [0, -1, 0, 1];
     static readonly int[] hy = [-1, 0, 1, 0];
 
-    readonly GameSettings Settings = settings with { }; // use a copy of settings so setting changes dont leak into paused games
+    readonly GameSettings Settings = settings with { }; // use a copy of settings so setting changes dont spill into paused games
     readonly Queue<Position> Snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]);
     Position? Apple;
     Heading heading;
@@ -353,7 +343,7 @@ class GameScreen(GameSettings settings) : Screen
                 heading = newHeading;
 
                 if (!TryMoveSnake())
-                    return new GameOverScreen(score);
+                    return new GameOverScreen(settings, score);
 
                 EnsureApple();
 
@@ -451,7 +441,7 @@ class GameScreen(GameSettings settings) : Screen
                 paused = !paused;
                 break;
             case ConsoleKey.Escape:
-                return new Menu(this);
+                return new Menu(settings, this);
         }
         return this;
     }
