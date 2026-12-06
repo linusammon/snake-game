@@ -331,7 +331,7 @@ class GameScreen(GameSettings settings) : Screen
     Heading heading;
     Heading newHeading; // TODO: pretty way to do this?
     bool paused = false;
-    public int score = 0;
+    int score = 0;
     int tick = 0;
 
     protected override Screen? Update()
