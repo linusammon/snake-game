@@ -258,7 +258,7 @@ class GameOverScreen(int score) : Screen
 
     static readonly List<Option> options =
     [
-        new("Play Again", () => null),
+        new("Play Again", () => new GameScreen(SnakeGame._settings)),
         new("Main Menu", () => new Menu(null)),
     ];
 
