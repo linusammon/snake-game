@@ -477,7 +477,7 @@ class GameScreen(GameSettings settings) : Screen
     void DrawStatus()
     {
         // TODO: redo this
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2 + 1); // TODO: Extract into helper function that vertically centers the cursor with a given offset
         string text = $"Score: {_score}{(_isPaused ? " - Paused" : "")}";
         Console.Write(SnakeGame.Center(text));
     }
