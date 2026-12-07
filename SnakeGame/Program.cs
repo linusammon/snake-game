@@ -337,11 +337,24 @@ class GameScreen(GameSettings settings) : Screen
     Heading _heading;
     Heading _nextHeading; // TODO: pretty way to do this?
     bool _isPaused = false;
+    bool _newIsPaused = false;
     int _score = 0;
     int _tick = 0;
 
     protected override Screen? Update()
     {
+        if (_isPaused != _newIsPaused)
+        {
+            if (!_newIsPaused && _score > 0)
+                _score--;
+
+            _isPaused = _newIsPaused;
+
+            // since DrawStatus is part of the tick loop this pauses it needs to be updated one last time to show "paused"
+            if (_newIsPaused)
+                DrawStatus();
+        }
+
         // TODO: use StopWatch instead of counting ticks
         if (!_isPaused)
         {
@@ -442,10 +455,7 @@ class GameScreen(GameSettings settings) : Screen
                     _nextHeading = Heading.Right;
                 break;
             case ConsoleKey.Spacebar:
-                // TODO: fix should only lose one score when toggeling paused off at most one per tick
-                if (_score > 0)
-                    _score--;
-                _isPaused = !_isPaused;
+                _newIsPaused = !_newIsPaused;
                 break;
             case ConsoleKey.Escape:
                 return new Menu(settings, this);
