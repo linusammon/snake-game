@@ -339,27 +339,21 @@ class GameScreen(GameSettings settings) : Screen
     Position? _apple; // TODO: extract into its own apple class; allow multiple apples; make amount configurable
     Heading _heading;
     Heading _nextHeading; // TODO: pretty way to do this?
-    bool _isPaused = false;
-    bool _newIsPaused = false;
+    bool _penalized = false;
     int _score = 0;
 
     protected override Screen? Update()
     {
-        if (_isPaused != _newIsPaused)
-        {
-            if (!_newIsPaused && _score > 0)
-                _score--;
-
-            _isPaused = _newIsPaused;
-
-            // since DrawStatus is part of the tick loop this pauses it needs to be updated one last time to show "paused"
-            if (_newIsPaused)
-                DrawStatus();
-        }
-
-        if (!_isPaused && _stopwatch.ElapsedMilliseconds >= _snapshot.TickSpeed)
+        if (_stopwatch.IsRunning && _stopwatch.ElapsedMilliseconds >= _snapshot.TickSpeed)
         {
             _stopwatch.Restart();
+
+            if (_penalized)
+            {
+                _penalized = false;
+                if (_score > 0)
+                    _score--;
+            }
 
             _heading = _nextHeading;
 
@@ -372,6 +366,16 @@ class GameScreen(GameSettings settings) : Screen
         }
 
         return this;
+    }
+
+    void TogglePause()
+    {
+        if (_stopwatch.IsRunning)
+            _stopwatch.Stop();
+        else
+            _stopwatch.Start();
+        _penalized = true;
+        DrawStatus();
     }
 
     bool TryMoveSnake() // TODO: extract snake movement logic and collision checks into its ownj snake class
@@ -449,7 +453,7 @@ class GameScreen(GameSettings settings) : Screen
                     _nextHeading = Heading.Right;
                 break;
             case ConsoleKey.Spacebar:
-                _newIsPaused = !_newIsPaused;
+                TogglePause();
                 break;
             case ConsoleKey.Escape:
                 return new Menu(settings, this);
@@ -482,7 +486,7 @@ class GameScreen(GameSettings settings) : Screen
     {
         // TODO: redo this
         Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2 + 1); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-        string text = $"Score: {_score}{(_isPaused ? " - Paused" : "")}";
+        string text = $"Score: {_score}{(!_stopwatch.IsRunning ? " - Paused" : "")}";
         Console.Write(SnakeGame.Center(text));
     }
 
