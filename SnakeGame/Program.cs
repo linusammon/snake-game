@@ -1,5 +1,6 @@
 ﻿namespace SnakeGame;
 
+using System.Diagnostics;
 using System.Drawing;
 
 public record GameSettings
@@ -331,6 +332,8 @@ class GameScreen(GameSettings settings) : Screen
     static readonly int[] DeltaX = [0, -1, 0, 1];
     static readonly int[] DeltaY = [-1, 0, 1, 0];
 
+    private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
+
     readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into _isPaused games
     readonly Queue<Position> _snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]); // TODO: extract into its own snake class
     Position? _apple; // TODO: extract into its own apple class; allow multiple apples; make amount configurable
@@ -339,7 +342,6 @@ class GameScreen(GameSettings settings) : Screen
     bool _isPaused = false;
     bool _newIsPaused = false;
     int _score = 0;
-    int _tick = 0;
 
     protected override Screen? Update()
     {
@@ -355,26 +357,18 @@ class GameScreen(GameSettings settings) : Screen
                 DrawStatus();
         }
 
-        // TODO: use StopWatch instead of counting ticks
-        if (!_isPaused)
+        if (!_isPaused && _stopwatch.ElapsedMilliseconds >= _snapshot.TickSpeed)
         {
-            if (_tick >= _snapshot.TickSpeed / 10)
-            {
-                _heading = _nextHeading;
+            _stopwatch.Restart();
 
-                if (!TryMoveSnake())
-                    return new GameOverScreen(settings, _score);
+            _heading = _nextHeading;
 
-                EnsureApple();
+            if (!TryMoveSnake())
+                return new GameOverScreen(settings, _score);
 
-                DrawStatus();
+            EnsureApple();
 
-                _tick = 0;
-            }
-            else
-            {
-                _tick++;
-            }
+            DrawStatus();
         }
 
         return this;
