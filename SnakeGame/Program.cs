@@ -481,18 +481,22 @@ class GameScreen(GameSettings settings) : Screen
         switch (key)
         {
             case ConsoleKey.UpArrow:
+            case ConsoleKey.W:
                 if (_heading != Heading.Down)
                     _nextHeading = Heading.Up;
                 break;
             case ConsoleKey.LeftArrow:
+            case ConsoleKey.A:
                 if (_heading != Heading.Right)
                     _nextHeading = Heading.Left;
                 break;
             case ConsoleKey.DownArrow:
+            case ConsoleKey.S:
                 if (_heading != Heading.Up)
                     _nextHeading = Heading.Down;
                 break;
             case ConsoleKey.RightArrow:
+            case ConsoleKey.D:
                 if (_heading != Heading.Left)
                     _nextHeading = Heading.Right;
                 break;
