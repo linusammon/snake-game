@@ -8,12 +8,14 @@ public record GameSettings
     public int BoardSize { get; set; }
     public int TickSpeed { get; set; }
     public int InitialSnakeLength { get; set; }
+    public int Apples { get; set; }
 
-    public GameSettings(int boardSize, int tickSpeed, int initialSnakeLength)
+    public GameSettings(int boardSize, int tickSpeed, int initialSnakeLength, int apples)
     {
         BoardSize = boardSize;
         TickSpeed = tickSpeed;
         InitialSnakeLength = initialSnakeLength;
+        Apples = apples;
     }
 }
 
@@ -23,7 +25,7 @@ class SnakeGame
     {
         Console.CursorVisible = false;
 
-        Screen? current = new Menu(new(20, 200, 3), null);
+        Screen? current = new Menu(new(20, 200, 3, 1), null);
 
         while (true)
         {
@@ -173,19 +175,43 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
             "Game Size",
             () => settings.BoardSize.ToString(),
             () => settings.BoardSize++,
-            () => settings.BoardSize = Math.Max(--settings.BoardSize, 5)
+            () =>
+            {
+                int newBoardSize = Math.Max(settings.BoardSize - 1, 5);
+                int positions = newBoardSize * newBoardSize;
+                if (settings.Apples + settings.InitialSnakeLength <= positions)
+                    settings.BoardSize = newBoardSize;
+            }
         ),
         new(
             "Game Tick Speed (ms)",
             () => settings.TickSpeed.ToString(),
             () => settings.TickSpeed += 10,
-            () => settings.TickSpeed = Math.Max(settings.TickSpeed -= 10, 10)
+            () => settings.TickSpeed = Math.Max(settings.TickSpeed - 10, 10)
         ),
         new(
             "Initial Snake Length",
             () => settings.InitialSnakeLength.ToString(),
-            () => settings.InitialSnakeLength++,
-            () => settings.InitialSnakeLength = Math.Max(--settings.InitialSnakeLength, 1)
+            () =>
+            {
+                int newInitialSnakeLength = settings.InitialSnakeLength + 1;
+                int positions = settings.BoardSize * settings.BoardSize;
+                if (newInitialSnakeLength + settings.Apples <= positions)
+                    settings.InitialSnakeLength = newInitialSnakeLength;
+            },
+            () => settings.InitialSnakeLength = Math.Max(settings.InitialSnakeLength - 1, 1)
+        ),
+        new(
+            "Amount of apples",
+            () => settings.Apples.ToString(),
+            () =>
+            {
+                int newApples = settings.Apples + 1;
+                int positions = settings.BoardSize * settings.BoardSize;
+                if (newApples + settings.InitialSnakeLength <= positions)
+                    settings.Apples = newApples;
+            },
+            () => settings.Apples = Math.Max(settings.Apples - 1, 1)
         ),
     ];
 
@@ -336,7 +362,7 @@ class GameScreen(GameSettings settings) : Screen
 
     readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into _isPaused games
     readonly Queue<Position> _snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]); // TODO: extract into its own snake class
-    Position? _apple; // TODO: extract into its own apple class; allow multiple apples; make amount configurable
+    readonly HashSet<Position> _apples = [];
     Heading _heading;
     Heading _nextHeading; // TODO: pretty way to do this?
     bool _penalized = false;
@@ -360,13 +386,49 @@ class GameScreen(GameSettings settings) : Screen
             if (!TryMoveSnake())
                 return new GameOverScreen(settings, _score);
 
-            EnsureApple();
+            while (_apples.Count < Math.Min(_snapshot.Apples, _snapshot.BoardSize * _snapshot.BoardSize - _snake.Count))
+                SpawnApple();
 
             DrawStatus();
         }
 
         return this;
     }
+
+    void SpawnApple()
+    {
+        // one dimensional array containing every occupied position
+        int[] occupied = [.. _snake.Select(Index), .. _apples.Select(Index)];
+
+        // get num of unoccupied positions
+        int unoccupied = _snapshot.BoardSize * _snapshot.BoardSize - occupied.Length;
+
+        // return early if no unoccupied positions are left on the board
+        if (unoccupied == 0)
+            return;
+
+        // gets a random number from 0 to num of unoccupied positions
+        int f = Random.Shared.Next(unoccupied);
+
+        // sorted so foreach can go thru it in order
+        Array.Sort(occupied);
+
+        // bumps f by one for every occupied position before or equal to it to account for the occupied positions left out when getting the random
+        foreach (int o in occupied)
+        {
+            if (o <= f)
+                f++;
+            else
+                break;
+        }
+
+        Position apple = new(f % _snapshot.BoardSize, f / _snapshot.BoardSize);
+
+        _apples.Add(apple);
+        DrawPixel(apple, AppleColor);
+    }
+
+    int Index(Position p) => p.Y * _snapshot.BoardSize + p.X;
 
     void TogglePause()
     {
@@ -391,7 +453,7 @@ class GameScreen(GameSettings settings) : Screen
         newHead.X = Wrap(newHead.X);
         newHead.Y = Wrap(newHead.Y);
 
-        if (_apple == newHead)
+        if (_apples.Remove(newHead))
             _score++;
 
         while (_snake.Count >= (_score + _snapshot.InitialSnakeLength))
@@ -407,24 +469,6 @@ class GameScreen(GameSettings settings) : Screen
         DrawPixel(newHead, SnakeHeadColor);
 
         return true;
-    }
-
-    void EnsureApple() // extract apple logic into its own apple class
-    {
-        if (_apple is { } current && !_snake.Contains(current))
-            return;
-
-        Position apple;
-        do
-        {
-            apple = new(
-                Random.Shared.Next(_snapshot.BoardSize),
-                Random.Shared.Next(_snapshot.BoardSize)
-            );
-        } while (_snake.Contains(apple));
-
-        _apple = apple;
-        DrawPixel(apple, AppleColor);
     }
 
     int Wrap(int pos) => // TODO: make game boundries collision a possible lose condition; probably move this into the snake class
@@ -476,8 +520,8 @@ class GameScreen(GameSettings settings) : Screen
             DrawPixel(pos, pos == _snake.Last() ? SnakeHeadColor : SnakeBodyColor);
         }
 
-        if (_apple is not null) // move into apple class; run for each apple
-            DrawPixel(_apple.Value, AppleColor);
+        foreach (Position pos in _apples)
+            DrawPixel(pos, AppleColor);
 
         DrawStatus();
     }
