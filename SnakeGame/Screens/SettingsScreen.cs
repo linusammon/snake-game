@@ -1,6 +1,7 @@
 namespace SnakeGame.Screens;
 
 using Game;
+using SnakeGame.Terminal;
 
 // TODO: extract nearly identical menu logic into its own abstract MenuScreen class
 class SettingsScreen(Round? round) : Screen
@@ -61,12 +62,9 @@ class SettingsScreen(Round? round) : Screen
 
     int _selected = 0;
 
-    // TODO: refactor line nr magic
-
     protected override void Draw()
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - 3 - _options.Count); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-        Console.WriteLine(Program.Center("SETTINGS"));
+        Text.WriteLine(-_options.Count * 3 / 2 - 2, "SETTINGS");
 
         Refresh();
     }
@@ -75,20 +73,20 @@ class SettingsScreen(Round? round) : Screen
     {
         _selected = Math.Clamp(_selected, 0, _options.Count - 1);
 
-        int row = Console.WindowHeight / 2 - _options.Count - 3;
+        string[] lines =
+        [
+            .. _options.SelectMany(
+                (option, i) =>
+                    new[]
+                    {
+                        i == _selected ? $"> {option.Text} <" : option.Text,
+                        option.Value(),
+                        "",
+                    }
+            ),
+        ];
 
-        for (int i = 0; i < _options.Count; i++)
-        {
-            bool isSelected = i == _selected;
-
-            Console.SetCursorPosition(0, row += 3); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-            Console.WriteLine( // TODO: move selected pre- and suffix into own method
-                Program.Center(
-                    $"{(isSelected ? "> " : "")}{_options[i].Text}{(isSelected ? " <" : "")}"
-                )
-            );
-            Console.WriteLine(Program.Center(_options[i].Value()));
-        }
+        Text.WriteLines(-_options.Count * 3 / 2, lines);
     }
 
     protected override Screen? Handle(ConsoleKey key)

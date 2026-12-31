@@ -7,8 +7,7 @@ static class Renderer
 {
     public static void DrawStatus(int score, bool isPaused, int boardSize)
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 + (boardSize + 1) / 2);
-        Console.Write(Program.Center($"Score: {score}{(isPaused ? " - Paused" : "")}"));
+        Text.WriteLine((boardSize + 1) / 2, $"Score: {score}{(isPaused ? " - Paused" : "")}");
     }
 
     public static void UpdateCells(Dictionary<Position, Cell> cells, int boardSize)

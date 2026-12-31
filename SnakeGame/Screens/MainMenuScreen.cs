@@ -1,6 +1,7 @@
 namespace SnakeGame.Screens;
 
 using Game;
+using SnakeGame.Terminal;
 
 // TODO: extract nearly identical menu logic into its own abstract MenuScreen class
 class MainMenu(Round? round) : Screen
@@ -19,11 +20,9 @@ class MainMenu(Round? round) : Screen
 
     int _selected = 0;
 
-    // TODO: refactor line nr magic
     protected override void Draw()
     {
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - VisibleOptions.Count / 2 - 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-        Console.WriteLine(Program.Center("SNAKE GAME"));
+        Text.WriteLine(-VisibleOptions.Count / 2 - 2, "SNAKE GAME");
 
         Refresh();
     }
@@ -32,17 +31,14 @@ class MainMenu(Round? round) : Screen
     {
         _selected = Math.Clamp(_selected, 0, VisibleOptions.Count - 1);
 
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - VisibleOptions.Count / 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-        for (int i = 0; i < VisibleOptions.Count; i++)
-        {
-            bool isSelected = i == _selected;
+        string[] lines =
+        [
+            .. VisibleOptions.Select(
+                (option, i) => i == _selected ? $"> {option.Text} <" : option.Text
+            ),
+        ];
 
-            Console.WriteLine(
-                Program.Center(
-                    $"{(isSelected ? "> " : "")}{VisibleOptions[i].Text}{(isSelected ? " <" : "")}"
-                )
-            );
-        }
+        Text.WriteLines(-VisibleOptions.Count / 2, lines);
     }
 
     protected override Screen? Handle(ConsoleKey key)

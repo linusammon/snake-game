@@ -1,5 +1,7 @@
 namespace SnakeGame.Screens;
 
+using Terminal;
+
 // TODO: extract nearly identical menu logic into its own abstract MenuScreen class
 class EndScreen(int score) : Screen
 {
@@ -13,16 +15,9 @@ class EndScreen(int score) : Screen
 
     int _selected = 0;
 
-    // TODO: refactor line nr magic
-
     protected override void Draw()
     {
-        int row = Console.WindowHeight / 2 - 2 - _options.Count / 2; // TODO: Extract into helper function that vertically centers the cursor with a given offset
-
-        Console.SetCursorPosition(0, row);
-        Console.Write(Program.Center("GAME OVER!"));
-        Console.SetCursorPosition(0, row += 2);
-        Console.WriteLine(Program.Center($"Score: {score}"));
+        Text.WriteLines(-_options.Count / 2 - 3, "GAME OVER!", $"Score: {score}");
 
         Refresh();
     }
@@ -31,16 +26,12 @@ class EndScreen(int score) : Screen
     {
         _selected = Math.Clamp(_selected, 0, _options.Count - 1);
 
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 - _options.Count / 2 + 2); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-        for (int i = 0; i < _options.Count; i++)
-        {
-            bool isSelected = i == _selected;
-            Console.WriteLine(
-                Program.Center( // TODO: move selected pre- and suffix into own method
-                    $"{(isSelected ? "> " : "")}{_options[i].Text}{(isSelected ? " <" : "")}"
-                )
-            );
-        }
+        string[] lines =
+        [
+            .. _options.Select((option, i) => i == _selected ? $"> {option.Text} <" : option.Text),
+        ];
+
+        Text.WriteLines(-_options.Count / 2, lines);
     }
 
     protected override Screen? Handle(ConsoleKey key)
