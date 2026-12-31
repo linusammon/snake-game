@@ -9,6 +9,7 @@ public static class GameSettings
     public static int TickIntervalMs { get; set; } = 200;
     public static int StartLength { get; set; } = 3;
     public static int MaxApples { get; set; } = 1;
+    public static bool WrapAround { get; set; } = true;
 }
 
 class SnakeGame
@@ -204,6 +205,12 @@ class SettingsScreen(Game? game) : Screen
                     GameSettings.MaxApples = newApples;
             },
             () => GameSettings.MaxApples = Math.Max(GameSettings.MaxApples - 1, 1)
+        ),
+        new(
+            "Wrap around the board",
+            () => GameSettings.WrapAround.ToString(),
+            () => GameSettings.WrapAround = !GameSettings.WrapAround,
+            () => GameSettings.WrapAround = !GameSettings.WrapAround
         ),
     ];
 
@@ -422,6 +429,7 @@ class Game()
 
     readonly int _startLength = GameSettings.StartLength;
     readonly int _maxApples = GameSettings.MaxApples;
+    readonly bool _wrapAround = GameSettings.WrapAround;
 
     readonly Queue<Position> _snake = new([
         new(GameSettings.BoardSize / 2, GameSettings.BoardSize / 2),
@@ -525,6 +533,9 @@ class Game()
 
         if (IsInBounds(pos.X) && IsInBounds(pos.Y))
             return true;
+
+        if (!_wrapAround)
+            return false;
 
         result = new Position(WrapCoordinate(pos.X), WrapCoordinate(pos.Y));
         return true;
