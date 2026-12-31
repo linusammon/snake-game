@@ -3,20 +3,12 @@
 using System.Diagnostics;
 using System.Drawing;
 
-public record GameSettings
+public static class GameSettings
 {
-    public int BoardSize { get; set; }
-    public int TickSpeed { get; set; }
-    public int InitialSnakeLength { get; set; }
-    public int Apples { get; set; }
-
-    public GameSettings(int boardSize, int tickSpeed, int initialSnakeLength, int apples)
-    {
-        BoardSize = boardSize;
-        TickSpeed = tickSpeed;
-        InitialSnakeLength = initialSnakeLength;
-        Apples = apples;
-    }
+    public static int BoardSize { get; set; } = 20;
+    public static int TickIntervalMs { get; set; } = 200;
+    public static int StartLength { get; set; } = 3;
+    public static int MaxApples { get; set; } = 1;
 }
 
 class SnakeGame
@@ -25,7 +17,7 @@ class SnakeGame
     {
         Console.CursorVisible = false;
 
-        Screen? current = new Menu(new(20, 200, 3, 1), null);
+        Screen? current = new Menu(null);
 
         while (true)
         {
@@ -102,15 +94,15 @@ abstract class Screen
 }
 
 // TODO: extract nearly identical menu logic into its own abstract MenuScreen class
-class Menu(GameSettings settings, GameScreen? game) : Screen
+class Menu(Game? game) : Screen
 {
     record Option(string Text, Func<bool> IsVisible, Func<Screen?> Next);
 
     readonly List<Option> _options =
     [
-        new("New Game", () => true, () => new GameScreen(settings)),
-        new("Resume Game", () => game is not null, () => game),
-        new("Settings", () => true, () => new SettingsScreen(settings, game)),
+        new("New Game", () => true, () => new GameScreen(null)),
+        new("Resume Game", () => game is not null, () => new GameScreen(game)),
+        new("Settings", () => true, () => new SettingsScreen(game)),
     ];
 
     // TODO: dont build a new list everytime this gets called
@@ -165,53 +157,53 @@ class Menu(GameSettings settings, GameScreen? game) : Screen
 }
 
 // TODO: extract nearly identical menu logic into its own abstract MenuScreen class
-class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
+class SettingsScreen(Game? game) : Screen
 {
     record Option(string Text, Func<string> Value, Action Increment, Action Decrement);
 
     readonly List<Option> _options =
     [
         new(
-            "Game Size",
-            () => settings.BoardSize.ToString(),
-            () => settings.BoardSize++,
+            "Board Size",
+            () => GameSettings.BoardSize.ToString(),
+            () => GameSettings.BoardSize++,
             () =>
             {
-                int newBoardSize = Math.Max(settings.BoardSize - 1, 5);
+                int newBoardSize = Math.Max(GameSettings.BoardSize - 1, 5);
                 int positions = newBoardSize * newBoardSize;
-                if (settings.Apples + settings.InitialSnakeLength <= positions)
-                    settings.BoardSize = newBoardSize;
+                if (GameSettings.MaxApples + GameSettings.StartLength <= positions)
+                    GameSettings.BoardSize = newBoardSize;
             }
         ),
         new(
-            "Game Tick Speed (ms)",
-            () => settings.TickSpeed.ToString(),
-            () => settings.TickSpeed += 10,
-            () => settings.TickSpeed = Math.Max(settings.TickSpeed - 10, 10)
+            "Move Delay in ms",
+            () => GameSettings.TickIntervalMs.ToString(),
+            () => GameSettings.TickIntervalMs += 10,
+            () => GameSettings.TickIntervalMs = Math.Max(GameSettings.TickIntervalMs - 10, 10)
         ),
         new(
-            "Initial Snake Length",
-            () => settings.InitialSnakeLength.ToString(),
+            "Starting Length",
+            () => GameSettings.StartLength.ToString(),
             () =>
             {
-                int newInitialSnakeLength = settings.InitialSnakeLength + 1;
-                int positions = settings.BoardSize * settings.BoardSize;
-                if (newInitialSnakeLength + settings.Apples <= positions)
-                    settings.InitialSnakeLength = newInitialSnakeLength;
+                int newInitialSnakeLength = GameSettings.StartLength + 1;
+                int positions = GameSettings.BoardSize * GameSettings.BoardSize;
+                if (newInitialSnakeLength + GameSettings.MaxApples <= positions)
+                    GameSettings.StartLength = newInitialSnakeLength;
             },
-            () => settings.InitialSnakeLength = Math.Max(settings.InitialSnakeLength - 1, 1)
+            () => GameSettings.StartLength = Math.Max(GameSettings.StartLength - 1, 1)
         ),
         new(
-            "Amount of apples",
-            () => settings.Apples.ToString(),
+            "Max Apples",
+            () => GameSettings.MaxApples.ToString(),
             () =>
             {
-                int newApples = settings.Apples + 1;
-                int positions = settings.BoardSize * settings.BoardSize;
-                if (newApples + settings.InitialSnakeLength <= positions)
-                    settings.Apples = newApples;
+                int newApples = GameSettings.MaxApples + 1;
+                int positions = GameSettings.BoardSize * GameSettings.BoardSize;
+                if (newApples + GameSettings.StartLength <= positions)
+                    GameSettings.MaxApples = newApples;
             },
-            () => settings.Apples = Math.Max(settings.Apples - 1, 1)
+            () => GameSettings.MaxApples = Math.Max(GameSettings.MaxApples - 1, 1)
         ),
     ];
 
@@ -268,7 +260,7 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
                 NeedsRefresh = true;
                 break;
             case ConsoleKey.Escape:
-                return new Menu(settings, game);
+                return new Menu(game);
         }
 
         return this;
@@ -276,14 +268,14 @@ class SettingsScreen(GameSettings settings, GameScreen? game) : Screen
 }
 
 // TODO: extract nearly identical menu logic into its own abstract MenuScreen class
-class GameOverScreen(GameSettings settings, int score) : Screen
+class GameOverScreen(int score) : Screen
 {
     record Option(string Text, Func<Screen?> Next);
 
     readonly List<Option> _options =
     [
-        new("Play Again", () => new GameScreen(settings)),
-        new("Main Menu", () => new Menu(settings, null)),
+        new("Play Again", () => new GameScreen(null)),
+        new("Main Menu", () => new Menu(null)),
     ];
 
     int _selected = 0;
@@ -337,83 +329,227 @@ class GameOverScreen(GameSettings settings, int score) : Screen
     }
 }
 
-class GameScreen(GameSettings settings) : Screen
+record struct Position(int X, int Y);
+
+enum Heading
 {
-    enum Heading
+    Up,
+    Left,
+    Down,
+    Right,
+}
+
+class GameScreen(Game? game) : Screen
+{
+    readonly Stopwatch _stopwatch = Stopwatch.StartNew();
+    readonly Game _game = game is not null ? game : new();
+
+    protected override void Draw()
     {
-        Up,
-        Left,
-        Down,
-        Right,
+        Dictionary<Position, PixelType> pixels = _game.GetPixels();
+        GameRenderer.UpdatePixels(pixels, _game.BoardSize);
+        GameRenderer.DrawStatus(_game.Score, _game.IsPaused, _game.BoardSize);
     }
-
-    record struct Position(int X, int Y);
-
-    // TODO: move game rendering logic into its own class
-    static readonly Color EmptyColor = Color.FromArgb(60, 180, 60);
-    static readonly Color SnakeBodyColor = Color.FromArgb(50, 140, 210);
-    static readonly Color SnakeHeadColor = Color.FromArgb(50, 120, 180);
-    static readonly Color AppleColor = Color.FromArgb(150, 50, 50);
-
-    static readonly int[] DeltaX = [0, -1, 0, 1];
-    static readonly int[] DeltaY = [-1, 0, 1, 0];
-
-    private readonly Stopwatch _stopwatch = Stopwatch.StartNew();
-
-    readonly GameSettings _snapshot = settings with { }; // use a copy of settings so setting changes dont spill into _isPaused games
-    readonly Queue<Position> _snake = new([new(settings.BoardSize / 2, settings.BoardSize / 2)]); // TODO: extract into its own snake class
-    readonly HashSet<Position> _apples = [];
-    Heading _heading;
-    Heading _nextHeading; // TODO: pretty way to do this?
-    bool _penalized = false;
-    int _score = 0;
 
     protected override Screen? Update()
     {
-        if (_stopwatch.IsRunning && _stopwatch.ElapsedMilliseconds >= _snapshot.TickSpeed)
+        if (!_game.IsPaused && _stopwatch.ElapsedMilliseconds >= _game.TickIntervalMs)
         {
             _stopwatch.Restart();
 
-            if (_penalized)
-            {
-                _penalized = false;
-                if (_score > 0)
-                    _score--;
-            }
+            Dictionary<Position, PixelType>? changes = _game.Tick();
 
-            _heading = _nextHeading;
+            if (changes is null)
+                return new GameOverScreen(_game.Score);
 
-            if (!TryMoveSnake())
-                return new GameOverScreen(settings, _score);
-
-            while (_apples.Count < Math.Min(_snapshot.Apples, _snapshot.BoardSize * _snapshot.BoardSize - _snake.Count))
-                SpawnApple();
-
-            DrawStatus();
+            GameRenderer.UpdatePixels(changes, _game.BoardSize);
+            GameRenderer.DrawStatus(_game.Score, _game.IsPaused, _game.BoardSize);
         }
 
         return this;
     }
 
-    void SpawnApple()
+    protected override Screen? Handle(ConsoleKey key)
     {
-        // one dimensional array containing every occupied position
-        int[] occupied = [.. _snake.Select(Index), .. _apples.Select(Index)];
+        if (ToHeading(key) is Heading heading)
+        {
+            _game.Turn(heading);
+            return this;
+        }
 
-        // get num of unoccupied positions
-        int unoccupied = _snapshot.BoardSize * _snapshot.BoardSize - occupied.Length;
+        switch (key)
+        {
+            case ConsoleKey.Spacebar:
+                _game.TogglePause();
+                _stopwatch.Restart();
+                GameRenderer.DrawStatus(_game.Score, _game.IsPaused, _game.BoardSize);
+                break;
+            case ConsoleKey.Escape:
+                return new Menu(_game);
+        }
 
-        // return early if no unoccupied positions are left on the board
+        return this;
+    }
+
+    static Heading? ToHeading(ConsoleKey key) =>
+        key switch
+        {
+            ConsoleKey.UpArrow or ConsoleKey.W => Heading.Up,
+            ConsoleKey.LeftArrow or ConsoleKey.A => Heading.Left,
+            ConsoleKey.DownArrow or ConsoleKey.S => Heading.Down,
+            ConsoleKey.RightArrow or ConsoleKey.D => Heading.Right,
+            _ => null,
+        };
+}
+
+enum PixelType
+{
+    Empty,
+    Body,
+    Head,
+    Apple,
+}
+
+class Game()
+{
+    static readonly int[] OffsetX = [0, -1, 0, 1];
+    static readonly int[] OffsetY = [-1, 0, 1, 0];
+
+    public bool IsPaused { get; private set; } = false;
+    public int Score { get; private set; } = 0;
+    public int BoardSize { get; } = GameSettings.BoardSize;
+    public int TickIntervalMs { get; } = GameSettings.TickIntervalMs;
+
+    readonly int _startLength = GameSettings.StartLength;
+    readonly int _maxApples = GameSettings.MaxApples;
+
+    readonly Queue<Position> _snake = new([
+        new(GameSettings.BoardSize / 2, GameSettings.BoardSize / 2),
+    ]);
+    readonly HashSet<Position> _apples = [];
+
+    Heading _heading;
+    Heading _nextHeading;
+    bool _penalized = false;
+
+    public Dictionary<Position, PixelType>? Tick()
+    {
+        if (_penalized)
+        {
+            _penalized = false;
+            if (Score > 0)
+                Score--;
+        }
+
+        _heading = _nextHeading;
+
+        Dictionary<Position, PixelType> changes = [];
+
+        if (!TryMoveSnake(changes))
+            return null;
+
+        while (_apples.Count < Math.Min(_maxApples, BoardSize * BoardSize - _snake.Count))
+            SpawnApple(changes);
+
+        return changes;
+    }
+
+    public void Turn(Heading heading)
+    {
+        if (heading != Opposite(_heading))
+            _nextHeading = heading;
+    }
+
+    public void TogglePause()
+    {
+        IsPaused = !IsPaused;
+        _penalized = true;
+    }
+
+    public Dictionary<Position, PixelType> GetPixels()
+    {
+        Dictionary<Position, PixelType> pixels = [];
+
+        for (int i = 0; i < BoardSize; i++)
+        {
+            for (int j = 0; j < BoardSize; j++)
+            {
+                pixels[new(i, j)] = PixelType.Empty;
+            }
+        }
+
+        Position head = _snake.Last();
+        foreach (Position pos in _snake)
+            pixels[pos] = pos == head ? PixelType.Head : PixelType.Body;
+
+        foreach (Position pos in _apples)
+            pixels[pos] = PixelType.Apple;
+
+        return pixels;
+    }
+
+    bool TryMoveSnake(Dictionary<Position, PixelType> changes)
+    {
+        Position prevHead = _snake.Last();
+        changes[prevHead] = PixelType.Body;
+
+        Position newHead = new(
+            prevHead.X + OffsetX[(int)_heading],
+            prevHead.Y + OffsetY[(int)_heading]
+        );
+
+        if (!TryResolvePosition(newHead, out newHead))
+            return false;
+
+        if (_apples.Remove(newHead))
+            Score++;
+
+        while (_snake.Count >= (Score + _startLength))
+        {
+            Position prevTail = _snake.Dequeue();
+            changes[prevTail] = PixelType.Empty;
+        }
+
+        if (_snake.Contains(newHead))
+            return false;
+
+        _snake.Enqueue(newHead);
+        changes[newHead] = PixelType.Head;
+
+        return true;
+    }
+
+    bool TryResolvePosition(Position pos, out Position result)
+    {
+        result = pos;
+
+        if (IsInBounds(pos.X) && IsInBounds(pos.Y))
+            return true;
+
+        result = new Position(WrapCoordinate(pos.X), WrapCoordinate(pos.Y));
+        return true;
+    }
+
+    bool IsInBounds(int i) => i >= 0 && i < BoardSize;
+
+    int WrapCoordinate(int i) =>
+        i < 0 ? BoardSize - 1
+        : i >= BoardSize ? 0
+        : i;
+
+    void SpawnApple(Dictionary<Position, PixelType> changes)
+    {
+        int[] occupied = [.. _snake.Select(ToPixelIndex), .. _apples.Select(ToPixelIndex)];
+
+        int unoccupied = BoardSize * BoardSize - occupied.Length;
+
         if (unoccupied == 0)
             return;
 
-        // gets a random number from 0 to num of unoccupied positions
         int f = Random.Shared.Next(unoccupied);
 
-        // sorted so foreach can go thru it in order
         Array.Sort(occupied);
 
-        // bumps f by one for every occupied position before or equal to it to account for the occupied positions left out when getting the random
         foreach (int o in occupied)
         {
             if (o <= f)
@@ -422,129 +558,58 @@ class GameScreen(GameSettings settings) : Screen
                 break;
         }
 
-        Position apple = new(f % _snapshot.BoardSize, f / _snapshot.BoardSize);
+        Position apple = new(f % BoardSize, f / BoardSize);
 
         _apples.Add(apple);
-        DrawPixel(apple, AppleColor);
+        changes[apple] = PixelType.Apple;
     }
 
-    int Index(Position p) => p.Y * _snapshot.BoardSize + p.X;
+    int ToPixelIndex(Position p) => p.Y * BoardSize + p.X;
 
-    void TogglePause()
-    {
-        if (_stopwatch.IsRunning)
-            _stopwatch.Stop();
-        else
-            _stopwatch.Start();
-        _penalized = true;
-        DrawStatus();
-    }
-
-    bool TryMoveSnake() // TODO: extract snake movement logic and collision checks into its ownj snake class
-    {
-        Position prevHead = _snake.Last();
-        DrawPixel(prevHead, SnakeBodyColor);
-
-        Position newHead = prevHead;
-        newHead.X += DeltaX[(int)_heading];
-        newHead.Y += DeltaY[(int)_heading];
-
-        // TODO: make collision with the board boundries a optional lose condition
-        newHead.X = Wrap(newHead.X);
-        newHead.Y = Wrap(newHead.Y);
-
-        if (_apples.Remove(newHead))
-            _score++;
-
-        while (_snake.Count >= (_score + _snapshot.InitialSnakeLength))
+    static Heading Opposite(Heading heading) =>
+        heading switch
         {
-            Position prevTail = _snake.Dequeue();
-            DrawPixel(prevTail, EmptyColor);
-        }
+            Heading.Up => Heading.Down,
+            Heading.Left => Heading.Right,
+            Heading.Down => Heading.Up,
+            Heading.Right => Heading.Left,
+            _ => throw new ArgumentOutOfRangeException(),
+        };
+}
 
-        if (_snake.Contains(newHead))
-            return false;
-
-        _snake.Enqueue(newHead);
-        DrawPixel(newHead, SnakeHeadColor);
-
-        return true;
+static class GameRenderer
+{
+    public static void DrawStatus(int score, bool isPaused, int boardSize)
+    {
+        Console.SetCursorPosition(0, Console.WindowHeight / 2 + (boardSize + 1) / 2);
+        Console.Write(SnakeGame.Center($"Score: {score}{(isPaused ? " - Paused" : "")}"));
     }
 
-    int Wrap(int pos) => // TODO: make game boundries collision a possible lose condition; probably move this into the snake class
-        pos >= _snapshot.BoardSize ? 0
-        : 0 > pos ? _snapshot.BoardSize - 1
-        : pos;
-
-    protected override Screen? Handle(ConsoleKey key)
+    public static void UpdatePixels(Dictionary<Position, PixelType> pixels, int boardSize)
     {
-        switch (key)
-        {
-            case ConsoleKey.UpArrow:
-            case ConsoleKey.W:
-                if (_heading != Heading.Down)
-                    _nextHeading = Heading.Up;
-                break;
-            case ConsoleKey.LeftArrow:
-            case ConsoleKey.A:
-                if (_heading != Heading.Right)
-                    _nextHeading = Heading.Left;
-                break;
-            case ConsoleKey.DownArrow:
-            case ConsoleKey.S:
-                if (_heading != Heading.Up)
-                    _nextHeading = Heading.Down;
-                break;
-            case ConsoleKey.RightArrow:
-            case ConsoleKey.D:
-                if (_heading != Heading.Left)
-                    _nextHeading = Heading.Right;
-                break;
-            case ConsoleKey.Spacebar:
-                TogglePause();
-                break;
-            case ConsoleKey.Escape:
-                return new Menu(settings, this);
-        }
-        return this;
+        foreach (KeyValuePair<Position, PixelType> pixel in pixels)
+            DrawPixel(pixel.Key, pixel.Value, boardSize);
     }
 
-    protected override void Draw()
+    static void DrawPixel(Position position, PixelType type, int boardSize)
     {
-        for (int i = 0; i < _snapshot.BoardSize; i++) // TODO: move into its own DrawBoard method
-        {
-            for (int j = 0; j < _snapshot.BoardSize; j++)
-            {
-                DrawPixel(new(j, i), EmptyColor);
-            }
-        }
+        Color color = GetColorFromType(type);
 
-        foreach (Position pos in _snake) // TODO: move into snake class
-        {
-            DrawPixel(pos, pos == _snake.Last() ? SnakeHeadColor : SnakeBodyColor);
-        }
-
-        foreach (Position pos in _apples)
-            DrawPixel(pos, AppleColor);
-
-        DrawStatus();
-    }
-
-    void DrawStatus()
-    {
-        // TODO: redo this
-        Console.SetCursorPosition(0, Console.WindowHeight / 2 + _snapshot.BoardSize / 2 + 1); // TODO: Extract into helper function that vertically centers the cursor with a given offset
-        string text = $"Score: {_score}{(!_stopwatch.IsRunning ? " - Paused" : "")}";
-        Console.Write(SnakeGame.Center(text));
-    }
-
-    // TODO: move game rendering logic into its own class
-    void DrawPixel(Position position, Color color)
-    {
         Console.SetCursorPosition(
-            Console.WindowWidth / 2 - _snapshot.BoardSize + position.X * 2,
-            Console.WindowHeight / 2 - _snapshot.BoardSize / 2 + position.Y
+            Console.WindowWidth / 2 - boardSize + position.X * 2,
+            Console.WindowHeight / 2 - boardSize / 2 + position.Y
         );
+
         Console.Write($"\x1b[48;2;{color.R};{color.G};{color.B}m  \x1b[0m");
     }
+
+    static Color GetColorFromType(PixelType type) =>
+        type switch
+        {
+            PixelType.Empty => Color.FromArgb(60, 180, 60),
+            PixelType.Body => Color.FromArgb(50, 140, 210),
+            PixelType.Head => Color.FromArgb(50, 120, 180),
+            PixelType.Apple => Color.FromArgb(150, 50, 50),
+            _ => throw new ArgumentOutOfRangeException(),
+        };
 }
