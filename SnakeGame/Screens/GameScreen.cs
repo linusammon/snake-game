@@ -25,7 +25,7 @@ class GameScreen(Round? round) : Screen
             Dictionary<Position, Cell>? changes = _round.Tick();
 
             if (changes is null)
-                return new EndScreen(_round.Score);
+                return new GameOverMenuScreen(_round.Score);
 
             Renderer.UpdateCells(changes, _round.BoardSize);
             Renderer.DrawStatus(_round.Score, _round.IsPaused, _round.BoardSize);
@@ -50,7 +50,7 @@ class GameScreen(Round? round) : Screen
                 Renderer.DrawStatus(_round.Score, _round.IsPaused, _round.BoardSize);
                 break;
             case ConsoleKey.Escape:
-                return new MainMenu(_round);
+                return new MainMenuScreen(_round);
         }
 
         return this;

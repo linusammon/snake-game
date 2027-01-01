@@ -8,13 +8,17 @@ class Program
     {
         Console.CursorVisible = false;
 
-        Screen? current = new MainMenu(null);
+        Screen? current = new MainMenuScreen(null);
 
         while (true)
         {
             current = await current.Run();
             if (current is null)
+            {
+                Console.Clear();
+                Console.CursorVisible = true;
                 return;
+            }
         }
     }
 

@@ -2,8 +2,6 @@ namespace SnakeGame.Screens;
 
 abstract class Screen
 {
-    protected bool NeedsRefresh { get; set; }
-
     (int height, int width) _previousWindow;
 
     public async Task<Screen?> Run()
@@ -31,13 +29,6 @@ abstract class Screen
                 Console.Clear();
                 Draw();
                 _previousWindow = (Console.WindowHeight, Console.WindowWidth);
-                NeedsRefresh = false;
-            }
-
-            if (NeedsRefresh)
-            {
-                Refresh();
-                NeedsRefresh = false;
             }
         }
 
@@ -48,12 +39,7 @@ abstract class Screen
 
     protected abstract void Draw();
 
-    protected virtual void Refresh() { }
-
     protected abstract Screen? Handle(ConsoleKey key);
 
-    protected virtual Screen? Update()
-    {
-        return this;
-    }
+    protected virtual Screen? Update() => this;
 }
