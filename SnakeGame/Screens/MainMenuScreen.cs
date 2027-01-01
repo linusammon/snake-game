@@ -1,4 +1,5 @@
 using SnakeGame.Game;
+using SnakeGame.Storage;
 
 namespace SnakeGame.Screens;
 
@@ -6,7 +7,7 @@ class MainMenuScreen(Round? round) : MenuScreen
 {
     protected override string? Hints => "[↑↓] Navigate | [Enter] Select | [Esc] Quit";
 
-    protected override string[] Header => ["SNAKE GAME"];
+    protected override string[] Header { get; } = BuildHeader();
 
     protected override List<MenuItem> Items { get; } =
     [
@@ -18,4 +19,11 @@ class MainMenuScreen(Round? round) : MenuScreen
     ];
 
     protected override Screen? Back() => null;
+
+    static string[] BuildHeader()
+    {
+        int highScore = JsonStore.Load<int>(JsonStore.HighScoreFile, 0);
+
+        return highScore == 0 ? ["SNAKE GAME"] : ["SNAKE GAME", "", $"High Score: {highScore}"];
+    }
 }

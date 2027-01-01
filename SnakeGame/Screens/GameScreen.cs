@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using SnakeGame.Game;
+using SnakeGame.Storage;
 using SnakeGame.Terminal;
 
 namespace SnakeGame.Screens;
@@ -30,7 +31,13 @@ class GameScreen(Round? round) : Screen
             Dictionary<Position, Cell>? changes = _round.Tick();
 
             if (changes is null)
+            {
+                int highscore = JsonStore.Load<int>(JsonStore.HighScoreFile, 0);
+                if (_round.Score > highscore)
+                    JsonStore.Save<int>(JsonStore.HighScoreFile, _round.Score);
+
                 return new GameOverMenuScreen(_round.Score);
+            }
 
             Renderer.UpdateCells(changes, _round.BoardSize);
             Renderer.DrawStatus(_round.Score, _round.IsPaused, _round.BoardSize);
