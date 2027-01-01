@@ -1,8 +1,8 @@
-namespace SnakeGame.Screens;
-
 using System.Diagnostics;
-using Game;
-using Terminal;
+using SnakeGame.Game;
+using SnakeGame.Terminal;
+
+namespace SnakeGame.Screens;
 
 class GameScreen(Round? round) : Screen
 {

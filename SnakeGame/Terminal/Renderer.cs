@@ -1,7 +1,7 @@
+
+using SnakeGame.Game;
+
 namespace SnakeGame.Terminal;
-
-using Game;
-
 static class Renderer
 {
     public static void DrawStatus(int score, bool isPaused, int boardSize)

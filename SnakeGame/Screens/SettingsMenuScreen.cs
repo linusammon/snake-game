@@ -1,6 +1,6 @@
-namespace SnakeGame.Screens;
+using SnakeGame.Game;
 
-using Game;
+namespace SnakeGame.Screens;
 
 class SettingsMenuScreen(Round? round) : MenuScreen
 {

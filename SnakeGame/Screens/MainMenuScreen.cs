@@ -1,6 +1,6 @@
-namespace SnakeGame.Screens;
+using SnakeGame.Game;
 
-using Game;
+namespace SnakeGame.Screens;
 
 class MainMenuScreen(Round? round) : MenuScreen
 {

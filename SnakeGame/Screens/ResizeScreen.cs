@@ -1,6 +1,6 @@
-namespace SnakeGame.Screens;
+using SnakeGame.Terminal;
 
-using Terminal;
+namespace SnakeGame.Screens;
 
 class ResizeScreen(Screen prev) : Screen
 {

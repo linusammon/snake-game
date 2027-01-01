@@ -3,6 +3,7 @@ root = true
 [*.cs]
 indent_style = space
 indent_size = 4
+csharp_using_directive_placement = outside_namespace:warning
 
 [*]
 end_of_line = lf

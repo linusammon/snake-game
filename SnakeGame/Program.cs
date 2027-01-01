@@ -1,7 +1,7 @@
-﻿namespace SnakeGame;
+﻿
+using SnakeGame.Screens;
 
-using Screens;
-
+namespace SnakeGame;
 class Program
 {
     static async Task Main(string[] args)
