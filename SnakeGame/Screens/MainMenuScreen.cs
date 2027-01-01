@@ -4,7 +4,7 @@ namespace SnakeGame.Screens;
 
 class MainMenuScreen : MenuScreen
 {
-    protected override string? Hints => "[↑↓] Navigate | [Enter] Select | [Esc] Quit";
+    protected override string? Hints => "[Up/Down] Navigate | [Enter] Select | [Esc] Quit";
 
     protected override string[] Header { get; } = BuildHeader();
 

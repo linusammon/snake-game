@@ -5,7 +5,7 @@ namespace SnakeGame.Screens;
 
 class ResumeMenuScreen : MenuScreen
 {
-    protected override string? Hints => "[↑↓] Navigate | [Enter] Select | [Esc] Menu";
+    protected override string? Hints => "[Up/Down] Navigate | [Enter] Select | [Esc] Menu";
 
     protected override string[] Header => ["SAVES"];
 
