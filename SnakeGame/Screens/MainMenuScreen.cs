@@ -4,6 +4,8 @@ using Game;
 
 class MainMenuScreen(Round? round) : MenuScreen
 {
+    protected override string? Hints => "[↑↓] Navigate | [Enter] Select | [Esc] Quit";
+
     protected override string[] Header => ["SNAKE GAME"];
 
     protected override List<MenuItem> Items { get; } =

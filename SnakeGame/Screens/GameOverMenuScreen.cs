@@ -2,6 +2,8 @@ namespace SnakeGame.Screens;
 
 class GameOverMenuScreen(int score) : MenuScreen
 {
+    protected override string? Hints => "[↑↓] Navigate | [Enter] Select | [Esc] Menu";
+
     protected override string[] Header => ["GAME OVER!", "", $"Score: {score}"];
 
     protected override List<MenuItem> Items { get; } =

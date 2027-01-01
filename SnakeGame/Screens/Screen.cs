@@ -1,8 +1,11 @@
 namespace SnakeGame.Screens;
 
+using Terminal;
+
 abstract class Screen
 {
     public abstract Size MinSize { get; }
+    protected virtual string? Hints => null;
 
     Size? _prevSize;
 
@@ -24,6 +27,10 @@ abstract class Screen
 
                 Console.Clear();
                 Draw();
+
+                if (Hints is not null)
+                    Text.WriteLine((Console.WindowHeight - 1) / 2, Hints);
+
                 _prevSize = currentSize;
             }
 

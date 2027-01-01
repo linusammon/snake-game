@@ -4,7 +4,7 @@ using Terminal;
 
 abstract class MenuScreen : Screen
 {
-    public override Size MinSize => new(30, Header.Length + BuildLines().Length + 1);
+    public override Size MinSize => new(45, Header.Length + BuildLines().Length + 2);
 
     int _selected = 0;
 
@@ -15,14 +15,14 @@ abstract class MenuScreen : Screen
 
     protected override void Draw()
     {
-        Text.WriteLines(-BuildLines().Length / 2 - Header.Length - 1, Header);
+        Text.WriteLines(-(BuildLines().Length + Header.Length) / 2 - 1, Header);
         Refresh();
     }
 
     void Refresh()
     {
         string[] lines = BuildLines();
-        Text.WriteLines(-lines.Length / 2, lines);
+        Text.WriteLines(-(Header.Length + lines.Length) / 2 + Header.Length, lines);
     }
 
     protected override Screen? Handle(ConsoleKey key)
