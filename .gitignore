@@ -487,3 +487,7 @@ $RECYCLE.BIN/
 .devenv*
 devenv.local.nix
 .direnv
+
+# Snake game files
+settings.json
+highScore.json

@@ -7,14 +7,16 @@ class Round()
 
     public bool IsPaused { get; private set; } = false;
     public int Score { get; private set; } = 0;
-    public int BoardSize { get; } = Settings.BoardSize;
-    public int TickIntervalMs { get; } = Settings.TickIntervalMs;
+    public int BoardSize { get; } = Settings.Current.BoardSize;
+    public int TickIntervalMs { get; } = Settings.Current.TickIntervalMs;
 
-    readonly int _startLength = Settings.StartLength;
-    readonly int _maxApples = Settings.MaxApples;
-    readonly bool _wrapAround = Settings.WrapAround;
+    readonly int _startLength = Settings.Current.StartLength;
+    readonly int _maxApples = Settings.Current.MaxApples;
+    readonly bool _wrapAround = Settings.Current.WrapAround;
 
-    readonly Queue<Position> _snake = new([new(Settings.BoardSize / 2, Settings.BoardSize / 2)]);
+    readonly Queue<Position> _snake = new([
+        new(Settings.Current.BoardSize / 2, Settings.Current.BoardSize / 2),
+    ]);
     readonly HashSet<Position> _apples = [];
 
     Direction _direction;

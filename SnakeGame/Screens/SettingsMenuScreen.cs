@@ -1,4 +1,5 @@
 using SnakeGame.Game;
+using SnakeGame.Storage;
 
 namespace SnakeGame.Screens;
 
@@ -12,48 +13,61 @@ class SettingsMenuScreen(Round? round) : MenuScreen
     [
         new("Board Size")
         {
-            Value = () => Settings.BoardSize.ToString(),
+            Value = () => Settings.Current.BoardSize.ToString(),
             Change = step =>
             {
-                int size = Math.Max(Settings.BoardSize + step, 5);
-                if (Fits(size, Settings.StartLength, Settings.MaxApples))
-                    Settings.BoardSize = size;
+                Settings current = Settings.Current;
+                int size = Math.Max(current.BoardSize + step, 5);
+                if (Fits(size, current.StartLength, current.MaxApples))
+                    current.BoardSize = size;
             },
         },
         new("Move Delay in ms")
         {
-            Value = () => Settings.TickIntervalMs.ToString(),
+            Value = () => Settings.Current.TickIntervalMs.ToString(),
             Change = step =>
-                Settings.TickIntervalMs = Math.Max(Settings.TickIntervalMs + step * 10, 10),
+            {
+                Settings current = Settings.Current;
+                current.TickIntervalMs = Math.Max(current.TickIntervalMs + step * 10, 10);
+            },
         },
         new("Starting Length")
         {
-            Value = () => Settings.StartLength.ToString(),
+            Value = () => Settings.Current.StartLength.ToString(),
             Change = step =>
             {
-                int length = Math.Max(Settings.StartLength + step, 1);
-                if (Fits(Settings.BoardSize, length, Settings.MaxApples))
-                    Settings.StartLength = length;
+                Settings current = Settings.Current;
+                int length = Math.Max(current.StartLength + step, 1);
+                if (Fits(current.BoardSize, length, current.MaxApples))
+                    current.StartLength = length;
             },
         },
         new("Max Apples")
         {
-            Value = () => Settings.MaxApples.ToString(),
+            Value = () => Settings.Current.MaxApples.ToString(),
             Change = step =>
             {
-                int apples = Math.Max(Settings.MaxApples + step, 1);
-                if (Fits(Settings.BoardSize, Settings.StartLength, apples))
-                    Settings.MaxApples = apples;
+                Settings current = Settings.Current;
+                int apples = Math.Max(current.MaxApples + step, 1);
+                if (Fits(current.BoardSize, current.StartLength, apples))
+                    current.MaxApples = apples;
             },
         },
         new("Wrap around the board")
         {
-            Value = () => Settings.WrapAround.ToString(),
-            Change = _ => Settings.WrapAround = !Settings.WrapAround,
+            Value = () => Settings.Current.WrapAround.ToString(),
+            Change = _ =>
+            {
+                Settings.Current.WrapAround = !Settings.Current.WrapAround;
+            },
         },
     ];
 
-    protected override Screen? Back() => new MainMenuScreen(round);
+    protected override Screen? Back()
+    {
+        JsonStore.Save<Settings>(JsonStore.SettingsFile, Settings.Current);
+        return new MainMenuScreen(round);
+    }
 
     static bool Fits(int size, int length, int apples) => length + apples <= size * size;
 }
