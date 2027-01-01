@@ -6,6 +6,7 @@ static class JsonStore
 {
     public const string SettingsFile = "settings.json";
     public const string HighScoreFile = "highScore.json";
+    public const string SavesFile = "saves.json";
 
     public static T Load<T>(string file, T fallback)
     {

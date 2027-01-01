@@ -18,5 +18,5 @@ class ResizeScreen(Screen prev) : Screen
 
     protected override Screen? Update() => Size.Get().IsSmallerThan(prev.MinSize) ? this : prev;
 
-    protected override Screen? Handle(ConsoleKey key) => key == ConsoleKey.Escape ? null : this;
+    protected override Screen? Handle(ConsoleKey key) => this;
 }

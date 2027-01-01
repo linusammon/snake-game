@@ -1,9 +1,8 @@
-using SnakeGame.Game;
 using SnakeGame.Storage;
 
 namespace SnakeGame.Screens;
 
-class MainMenuScreen(Round? round) : MenuScreen
+class MainMenuScreen : MenuScreen
 {
     protected override string? Hints => "[↑↓] Navigate | [Enter] Select | [Esc] Quit";
 
@@ -12,10 +11,8 @@ class MainMenuScreen(Round? round) : MenuScreen
     protected override List<MenuItem> Items { get; } =
     [
         new("New Game") { Select = () => new GameScreen(null) },
-        .. round is null
-            ? Array.Empty<MenuItem>()
-            : [new("Resume Game") { Select = () => new GameScreen(round) }],
-        new("Settings") { Select = () => new SettingsMenuScreen(round) },
+        new("Resume Game") { Select = () => new ResumeMenuScreen() },
+        new("Settings") { Select = () => new SettingsMenuScreen() },
     ];
 
     protected override Screen? Back() => null;

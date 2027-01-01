@@ -1,6 +1,6 @@
 namespace SnakeGame.Game;
 
-public class Settings
+public record Settings
 {
     public static Settings Current { get; set; } = new();
 

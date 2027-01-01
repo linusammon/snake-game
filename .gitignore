@@ -491,3 +491,4 @@ devenv.local.nix
 # Snake game files
 settings.json
 highScore.json
+saves.json

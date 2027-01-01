@@ -1,27 +1,54 @@
 namespace SnakeGame.Game;
 
-class Round()
+class Round
 {
     static readonly int[] OffsetX = [0, -1, 0, 1];
     static readonly int[] OffsetY = [-1, 0, 1, 0];
 
     public bool IsPaused { get; private set; } = false;
     public int Score { get; private set; } = 0;
-    public int BoardSize { get; } = Settings.Current.BoardSize;
-    public int TickIntervalMs { get; } = Settings.Current.TickIntervalMs;
+    public int BoardSize => _settings.BoardSize;
+    public int TickIntervalMs => _settings.TickIntervalMs;
 
-    readonly int _startLength = Settings.Current.StartLength;
-    readonly int _maxApples = Settings.Current.MaxApples;
-    readonly bool _wrapAround = Settings.Current.WrapAround;
-
-    readonly Queue<Position> _snake = new([
-        new(Settings.Current.BoardSize / 2, Settings.Current.BoardSize / 2),
-    ]);
-    readonly HashSet<Position> _apples = [];
+    readonly Settings _settings;
+    readonly Queue<Position> _snake;
+    readonly HashSet<Position> _apples;
 
     Direction _direction;
     Direction _nextDirection;
     bool _penalized = false;
+
+    public Round()
+    {
+        _settings = Settings.Current with { };
+        _snake = new([new(BoardSize / 2, BoardSize / 2)]);
+        _apples = [];
+    }
+
+    public Round(RoundSave save)
+    {
+        _settings = save.Settings;
+        Score = save.Score;
+        IsPaused = save.IsPaused;
+        _penalized = save.Penalized;
+        _direction = save.Direction;
+        _nextDirection = save.NextDirection;
+        _snake = new(save.Snake);
+        _apples = [.. save.Apples];
+    }
+
+    public RoundSave ToSave() =>
+        new(
+            _settings,
+            Score,
+            IsPaused,
+            _penalized,
+            _direction,
+            _nextDirection,
+            [.. _snake],
+            [.. _apples],
+            DateTime.Now
+        );
 
     public Dictionary<Position, Cell>? Tick()
     {
@@ -39,7 +66,7 @@ class Round()
         if (!TryMoveSnake(changes))
             return null;
 
-        while (_apples.Count < Math.Min(_maxApples, BoardSize * BoardSize - _snake.Count))
+        while (_apples.Count < Math.Min(_settings.MaxApples, BoardSize * BoardSize - _snake.Count))
             SpawnApple(changes);
 
         return changes;
@@ -95,7 +122,7 @@ class Round()
         if (_apples.Remove(newHead))
             Score++;
 
-        while (_snake.Count >= (Score + _startLength))
+        while (_snake.Count >= (Score + _settings.StartLength))
         {
             Position prevTail = _snake.Dequeue();
             changes[prevTail] = Cell.Empty;
@@ -117,7 +144,7 @@ class Round()
         if (IsInBounds(pos.X) && IsInBounds(pos.Y))
             return true;
 
-        if (!_wrapAround)
+        if (!_settings.WrapAround)
             return false;
 
         result = new Position(WrapCoordinate(pos.X), WrapCoordinate(pos.Y));

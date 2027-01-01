@@ -12,7 +12,7 @@ class Program
 
         Settings.Current = JsonStore.Load<Settings>(JsonStore.SettingsFile, Settings.Current);
 
-        Screen? current = new MainMenuScreen(null);
+        Screen? current = new MainMenuScreen();
 
         while (true)
         {

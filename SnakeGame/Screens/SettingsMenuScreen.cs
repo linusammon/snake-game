@@ -3,7 +3,7 @@ using SnakeGame.Storage;
 
 namespace SnakeGame.Screens;
 
-class SettingsMenuScreen(Round? round) : MenuScreen
+class SettingsMenuScreen : MenuScreen
 {
     protected override string? Hints => "[↑↓] Navigate | [←→] Change | [Esc] Back";
 
@@ -66,7 +66,7 @@ class SettingsMenuScreen(Round? round) : MenuScreen
     protected override Screen? Back()
     {
         JsonStore.Save<Settings>(JsonStore.SettingsFile, Settings.Current);
-        return new MainMenuScreen(round);
+        return new MainMenuScreen();
     }
 
     static bool Fits(int size, int length, int apples) => length + apples <= size * size;

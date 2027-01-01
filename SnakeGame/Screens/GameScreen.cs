@@ -62,7 +62,8 @@ class GameScreen(Round? round) : Screen
                 Renderer.DrawStatus(_round.Score, _round.IsPaused, _round.BoardSize);
                 break;
             case ConsoleKey.Escape:
-                return new MainMenuScreen(_round);
+                Save(_round);
+                return new MainMenuScreen();
         }
 
         return this;
@@ -77,4 +78,19 @@ class GameScreen(Round? round) : Screen
             ConsoleKey.RightArrow or ConsoleKey.D => Direction.Right,
             _ => null,
         };
+
+    static void Save(Round round)
+    {
+        LinkedList<RoundSave> saves = JsonStore.Load<LinkedList<RoundSave>>(
+            JsonStore.SavesFile,
+            []
+        );
+
+        saves.AddFirst(round.ToSave());
+
+        if (saves.Count > 10)
+            saves.RemoveLast();
+
+        JsonStore.Save(JsonStore.SavesFile, saves);
+    }
 }
