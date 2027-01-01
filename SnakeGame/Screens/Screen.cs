@@ -2,7 +2,9 @@ namespace SnakeGame.Screens;
 
 abstract class Screen
 {
-    (int height, int width) _previousWindow;
+    public abstract Size MinSize { get; }
+
+    Size? _prevSize;
 
     public async Task<Screen?> Run()
     {
@@ -11,6 +13,20 @@ abstract class Screen
 
         while (await timer.WaitForNextTickAsync())
         {
+            Size currentSize = Size.Get();
+            if (_prevSize != currentSize)
+            {
+                if (currentSize.IsSmallerThan(MinSize))
+                {
+                    _prevSize = null;
+                    return new ResizeScreen(this);
+                }
+
+                Console.Clear();
+                Draw();
+                _prevSize = currentSize;
+            }
+
             while (Console.KeyAvailable && next == this)
                 next = Handle(Console.ReadKey(true).Key);
 
@@ -19,23 +35,13 @@ abstract class Screen
 
             if (next != this)
             {
-                _previousWindow = (0, 0);
+                _prevSize = null;
                 return next;
-            }
-
-            // TODO: check for and handle too small window sizes
-            if (Resized())
-            {
-                Console.Clear();
-                Draw();
-                _previousWindow = (Console.WindowHeight, Console.WindowWidth);
             }
         }
 
         return null;
     }
-
-    private bool Resized() => (Console.WindowHeight, Console.WindowWidth) != _previousWindow;
 
     protected abstract void Draw();
 

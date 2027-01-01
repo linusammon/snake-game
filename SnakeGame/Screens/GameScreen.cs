@@ -6,6 +6,8 @@ using Terminal;
 
 class GameScreen(Round? round) : Screen
 {
+    public override Size MinSize => new(_round.BoardSize * 2 + 3, _round.BoardSize + 3);
+
     readonly Stopwatch _stopwatch = Stopwatch.StartNew();
     readonly Round _round = round is not null ? round : new();
 

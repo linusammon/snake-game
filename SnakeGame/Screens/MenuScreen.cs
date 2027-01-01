@@ -4,6 +4,8 @@ using Terminal;
 
 abstract class MenuScreen : Screen
 {
+    public override Size MinSize => new(30, Header.Length + BuildLines().Length + 1);
+
     int _selected = 0;
 
     protected abstract string[] Header { get; }
