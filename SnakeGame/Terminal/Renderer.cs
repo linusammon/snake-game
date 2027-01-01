@@ -1,7 +1,7 @@
-
 using SnakeGame.Game;
 
 namespace SnakeGame.Terminal;
+
 static class Renderer
 {
     public static void DrawStatus(int score, bool isPaused, int boardSize)
@@ -24,6 +24,8 @@ static class Renderer
             Console.WindowHeight / 2 - boardSize / 2 + position.Y
         );
 
+        // The ANSI escape sequence below is from Duck.ai (GPT-6 Luna)
+        // Prompt: "Im looking for a way to display arbitrary colors in a terminal using C# currently using Console.BackgroundColor but thats limited to ConsoleColor"
         Console.Write($"\x1b[48;2;{r};{g};{b}m  \x1b[0m");
     }
 
